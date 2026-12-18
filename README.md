@@ -65,8 +65,10 @@ Zero-DCE weights: official repo (Li-Chongyi/Zero-DCE), check its licence before 
 
 ## Deploy on Render
 
+[Live app — NightVision AI](https://nightvisionai.onrender.com/)
+
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https%3A%2F%2Fgithub.com%2FVedantPandey0712-coder%2FNightVisionAI)
 
-After pushing this repository to GitHub, select **Deploy to Render** above and
-follow the prompts. Render will use `render.yaml` to install dependencies and
-start the Flask app with Gunicorn.
+To create or redeploy the service, select **Deploy to Render** above and follow
+the prompts. Render will use `render.yaml` to install dependencies and start
+the Flask app with Gunicorn.
