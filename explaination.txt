@@ -1,0 +1,6 @@
+box -> yolo format x_center,y_center,width,height
+
+data -> train,validation,test
+
+yolo 26 and rt-detr will directly read the dataset
+for faster r cnn pytorch dataset will be used

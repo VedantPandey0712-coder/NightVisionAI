@@ -10,7 +10,13 @@ import cv2
 import numpy as np
 
 from .lighting import LightingClass, LightingStats, analyse_lighting
-from .enhance.classical import denoise, gamma_clahe_enhance, lift_to_target, retinex_enhance
+from .enhance.classical import (
+    adaptive_gamma_lift,
+    denoise,
+    gamma_clahe_enhance,
+    lift_to_target,
+    retinex_enhance,
+)
 
 # Default policy per lighting class: (enhancement strength 0..1, denoise?)
 # strength 0 => skip enhancement (validation gate decides this from data).
@@ -41,8 +47,7 @@ class EnhanceResult:
 
 class AdaptiveNightPipeline:
     def __init__(self, method: str = "auto", policy=None, thresholds=None, device=None):
-        """method: 'auto' (Zero-DCE if available else retinex), 'zero_dce',
-        'retinex', 'gamma_clahe'."""
+        """Auto uses a shadow lift for very dark images and Zero-DCE otherwise."""
         self.policy = policy or DEFAULT_POLICY
         self.thresholds = thresholds
         self.method = method
@@ -63,6 +68,9 @@ class AdaptiveNightPipeline:
         if method == "gamma_clahe":
             blend = gamma_clahe_enhance(bgr)
             return cv2.addWeighted(bgr, 1 - strength, blend, strength, 0)
+        if method == "adaptive_gamma":
+            blend = adaptive_gamma_lift(bgr)
+            return cv2.addWeighted(bgr, 1 - strength, blend, strength, 0)
         raise ValueError(f"unknown method {method}")
 
     def enhance(self, bgr: np.ndarray, force_strength: float = None) -> EnhanceResult:
@@ -72,10 +80,14 @@ class AdaptiveNightPipeline:
             strength, do_dn = force_strength, force_strength > 0 and stats.noise_sigma > 2
         method = self.method
         if method == "auto":
-            try:
-                self._zero_dce(); method = "zero_dce"
-            except Exception:
-                method = "retinex"
+            if stats.lighting_class == LightingClass.VERY_DARK:
+                method = "adaptive_gamma"
+                do_dn = stats.noise_sigma > 2
+            else:
+                try:
+                    self._zero_dce(); method = "zero_dce"
+                except Exception:
+                    method = "retinex"
         if strength <= 0:
             return EnhanceResult(bgr.copy(), stats, "none", 0.0, False, stats, ["skipped: already well lit"])
         steps = [f"class={stats.lighting_class.value}", f"{method}@{strength:.2f}"]
@@ -85,7 +97,7 @@ class AdaptiveNightPipeline:
             src = denoise(bgr, stats.noise_sigma * 0.5, 0.6)
             steps.append(f"pre-denoise(sigma={stats.noise_sigma:.1f})")
         out = self._run(src, method, strength)
-        if strength >= 1.0:
+        if strength >= 1.0 and method != "adaptive_gamma":
             out = lift_to_target(out)
             steps.append("lift-to-target")
         if do_dn:

@@ -8,9 +8,11 @@ ANDP validation gate.
 ## How it works
 1. **Analyse** – mean luminance, RMS contrast, noise sigma (`nightvision/lighting.py`).
 2. **Classify** – bright / normal / dim / very_dark (thresholds tunable on ExDark validation set).
-3. **Choose a path** – well-lit frames are left untouched; dim frames get partial
-   Zero-DCE; very dark frames get pre-denoise → full Zero-DCE → brightness lift → denoise.
-4. Methods: `zero_dce` (official pretrained weights, bundled), `retinex`, `gamma_clahe`.
+3. **Choose a path** – well-lit frames are left untouched; very dark frames get
+   an adaptive shadow lift, with denoising only when measured noise warrants it.
+   Other low-light frames use Zero-DCE when available, with Retinex as fallback.
+4. Methods: `zero_dce` (official pretrained weights, bundled), `retinex`,
+   `gamma_clahe`, and the adaptive shadow lift used by `auto` for very dark images.
 5. **Benchmark** – dataset manifest + detector metrics scaffolding for YOLO26 / RT-DETR / Faster R-CNN.
 
 ## Use
@@ -19,6 +21,14 @@ pip install -r requirements.txt
 python -m nightvision.cli samples/astronaut_dark.png -o out.jpg --compare
 pytest -q
 ```
+
+## Web app
+```bash
+python app.py
+```
+Open `http://127.0.0.1:5000` to upload an image, choose an enhancement method,
+and compare the original with its enhanced result.
+
 ```python
 import cv2
 from nightvision import enhance_image
@@ -52,3 +62,11 @@ python -m nightvision.benchmark --dataset /path/to/ExDark --model YOLO26 --model
 - [ ] M3 Django REST + React side-by-side viewer, history, analytics
 - [ ] M4 Video (ByteTrack, Celery/Redis), PDF reports, Docker
 Zero-DCE weights: official repo (Li-Chongyi/Zero-DCE), check its licence before redistribution.
+
+## Deploy on Render
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https%3A%2F%2Fgithub.com%2FVedantPandey0712-coder%2FNightVisionAI)
+
+After pushing this repository to GitHub, select **Deploy to Render** above and
+follow the prompts. Render will use `render.yaml` to install dependencies and
+start the Flask app with Gunicorn.

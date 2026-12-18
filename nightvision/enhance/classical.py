@@ -30,6 +30,22 @@ def gamma_clahe_enhance(bgr: np.ndarray, target_mean: float = 110.0, clip: float
     return cv2.cvtColor(lab, cv2.COLOR_LAB2BGR)
 
 
+def adaptive_gamma_lift(bgr: np.ndarray, target_percentile: float = 110.0) -> np.ndarray:
+    """Lift deep shadows while retaining highlight detail and color balance."""
+    gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
+    shadow_level = float(np.percentile(gray, 95))
+    if shadow_level <= 0 or shadow_level >= target_percentile:
+        return bgr.copy()
+
+    gamma = np.clip(
+        np.log(target_percentile / 255.0) / np.log(shadow_level / 255.0),
+        0.2,
+        1.0,
+    )
+    lut = (np.linspace(0, 1, 256) ** gamma * 255).astype(np.uint8)
+    return cv2.LUT(bgr, lut)
+
+
 def denoise(bgr: np.ndarray, sigma: float, strength: float = 1.0) -> np.ndarray:
     """Noise-adaptive denoise in YCrCb.
 

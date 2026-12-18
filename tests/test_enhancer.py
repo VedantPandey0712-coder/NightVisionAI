@@ -2,6 +2,7 @@ import os, sys
 import cv2, numpy as np, pytest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from nightvision import AdaptiveNightPipeline, analyse_lighting, LightingClass
+from nightvision.enhance.classical import adaptive_gamma_lift
 
 S = os.path.join(os.path.dirname(__file__), "..", "samples")
 def load(n): return cv2.imread(os.path.join(S, n))
@@ -25,3 +26,23 @@ def test_well_lit_image_is_left_alone():
 def test_odd_sizes_and_grayscale_like():
     img = (np.random.default_rng(0).random((37, 53, 3)) * 20).astype(np.uint8)
     assert AdaptiveNightPipeline("zero_dce").enhance(img).image.shape == img.shape
+
+def test_adaptive_gamma_lift_targets_shadows_and_preserves_highlights():
+    levels = np.tile(np.arange(1, 31, dtype=np.uint8), (40, 1))
+    img = np.repeat(levels[:, :, None], 3, axis=2)
+    img[0, 0] = 255
+
+    enhanced = adaptive_gamma_lift(img)
+    gray = cv2.cvtColor(enhanced, cv2.COLOR_BGR2GRAY)
+
+    assert 100 <= np.percentile(gray, 95) <= 120
+    assert np.array_equal(enhanced[0, 0], np.array([255, 255, 255], dtype=np.uint8))
+
+def test_auto_uses_adaptive_gamma_for_very_dark_images():
+    img = load("chelsea_dark.png")
+
+    result = AdaptiveNightPipeline("auto").enhance(img)
+
+    assert result.method == "adaptive_gamma"
+    assert result.after.mean_luminance > result.stats.mean_luminance * 1.5
+    assert result.image.shape == img.shape
