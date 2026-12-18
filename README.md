@@ -1,5 +1,7 @@
 # NightVision AI – Adaptive Low-Light Enhancement & Detection
 
+[Live app — NightVision AI](https://nightvisionai.onrender.com/)
+
 Major project (B.Tech CSE, PSIT Kanpur). See the synopsis for the full plan.
 This repository currently contains the M1 enhancement stack and an initial M2
 benchmarking scaffold for ExDark prep, detector baseline evaluation, and the
@@ -64,8 +66,6 @@ python -m nightvision.benchmark --dataset /path/to/ExDark --model YOLO26 --model
 Zero-DCE weights: official repo (Li-Chongyi/Zero-DCE), check its licence before redistribution.
 
 ## Deploy on Render
-
-[Live app — NightVision AI](https://nightvisionai.onrender.com/)
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https%3A%2F%2Fgithub.com%2FVedantPandey0712-coder%2FNightVisionAI)
 
