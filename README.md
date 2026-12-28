@@ -65,10 +65,10 @@ python -m nightvision.benchmark --dataset /path/to/ExDark --model YOLO26 --model
 - [ ] M4 Video (ByteTrack, Celery/Redis), PDF reports, Docker
 Zero-DCE weights: official repo (Li-Chongyi/Zero-DCE), check its licence before redistribution.
 
-## Deploy on Render
+## Deploy on Vercel
 
-[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https%3A%2F%2Fgithub.com%2FVedantPandey0712-coder%2FNightVisionAI)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FVedantPandey0712-coder%2FNightVisionAI)
 
-To create or redeploy the service, select **Deploy to Render** above and follow
-the prompts. Render will use `render.yaml` to install dependencies and start
-the Flask app with Gunicorn.
+To create a new deployment, select **Deploy with Vercel** above and follow
+the prompts. Vercel will install the dependencies and run the Flask app using
+its Python runtime. To redeploy, push your changes to the connected repository.
