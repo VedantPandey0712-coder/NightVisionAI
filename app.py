@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import base64
+from io import BytesIO
+from pathlib import Path
 
 import cv2
-from flask import Flask, render_template, request
+from flask import Flask, abort, render_template, request, send_file, send_from_directory
 from werkzeug.utils import secure_filename
 
 from nightvision import AdaptiveNightPipeline, analyse_lighting
@@ -12,11 +14,40 @@ app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024
 
 METHODS = ["auto", "zero_dce", "retinex", "gamma_clahe"]
+SAMPLE_IMAGES = {
+    f"{subject}_{condition}.png"
+    for subject in ("astronaut", "chelsea", "coffee")
+    for condition in ("dark", "gt")
+}
 
 
 @app.get("/")
 def index():
     return render_template("index.html", methods=METHODS, selected_method="auto")
+
+
+@app.get("/samples/<filename>")
+def sample_image(filename):
+    if filename not in SAMPLE_IMAGES:
+        abort(404)
+    return send_from_directory(Path(__file__).parent / "samples", filename, mimetype="image/png")
+
+
+@app.get("/demo/<side>.png")
+def demo_image(side):
+    if side not in ("before", "after"):
+        abort(404)
+
+    demo_path = Path(__file__).parent / "output_demo.jpg"
+    image = cv2.imread(str(demo_path), cv2.IMREAD_COLOR)
+    if image is None:
+        abort(404)
+    midpoint = image.shape[1] // 2
+    half = image[:, :midpoint] if side == "before" else image[:, midpoint:]
+    success, encoded = cv2.imencode(".png", half)
+    if not success:
+        raise ValueError("Demo image encoding failed")
+    return send_file(BytesIO(encoded.tobytes()), mimetype="image/png", max_age=3600)
 
 
 @app.post("/enhance")
